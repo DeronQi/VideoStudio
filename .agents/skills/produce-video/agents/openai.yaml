@@ -1,0 +1,4 @@
+interface:
+  display_name: "短片制作与修订"
+  short_description: "从选题、分镜和配音制作带音乐字幕的短片，逐镜质检并按需返工"
+  default_prompt: "用 $produce-video 制作一部五分钟的中文叙事短片，包含动态画面、配音、音乐和字幕。"

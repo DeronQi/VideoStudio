@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "title": "归航",
+  "title_layout": [[242, 263, 175, 23]],
+  "seconds": 12,
+  "fade_in": 0.42,
+  "fade_out": 0.85,
+  "audio": {
+    "mode": "compose",
+    "music": "synth",
+    "seed": 831,
+    "music_db": -26,
+    "duck_db": 5,
+    "asr": false,
+    "effects": [
+      {"id": "wind", "synth": "air", "at": 0.1, "duration": 11.8, "db": -40, "fade": 0.85},
+      {"id": "call", "synth": "bird", "at": 3.12, "duration": 0.47, "db": -44, "pan": 0.35}
+    ]
+  },
+  "lines": [
+    {"id": "n1", "take": "n1", "at": 1.12, "text": "天还没黑。"},
+    {"id": "n2", "take": "n2", "at": 4.73, "text": "灯塔先亮了。"},
+    {"id": "n3", "take": "n3", "at": 8.18, "text": "海上，|多了一条回家的路。"}
+  ],
+  "shots": [
+    {
+      "id": "horizon", "kind": "clip", "begin": 0, "finish": 4.25,
+      "flow": false, "title": [0.32, 3.89], "lens": [1, 1.045], "point": [0.67, 0.52]
+    },
+    {
+      "id": "tower", "kind": "clip", "begin": 4, "finish": 8.25,
+      "flow": false, "lens": [1.04, 1], "point": [0.69, 0.32],
+      "roi": [{"label": "灯室亮起", "box": [1140, 135, 420, 315]}]
+    },
+    {
+      "id": "sail", "kind": "clip", "begin": 8, "finish": 12,
+      "flow": false, "lens": [1, 1.025], "point": [0.33, 0.65],
+      "roi": [{"label": "船帆和桅杆", "box": [355, 320, 505, 485]}]
+    }
+  ]
+}

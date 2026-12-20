@@ -1,0 +1,9 @@
+target-version = "py312"
+line-length = 104
+[lint.per-file-ignores]
+# The ComfyUI worker configures model paths, vram flags and offline environment before import.
+"studio/motion.py" = ["E402"]
+# Standalone commands locate the checkout's studio package relative to this file.
+"tools/cadence.py" = ["E402"]
+"tools/smoke.py" = ["E402"]
+"tools/smoke_gpu.py" = ["E402"]

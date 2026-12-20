@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file:; img-src 'self' file: data:; connect-src 'none'">
+<title>逐镜检查 · VideoStudio</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#111515;--card:#1b2121;--line:#374040;--muted:#b2bfbb;--ink:#f7f7f1;--accent:#f6bf74;--green:#96d7bf}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1700px;margin:auto;padding:26px 3%;display:grid;gap:38px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+h1,h2,h3,p{margin:0}h1{font:600 clamp(23px,2.5vw,34px)/1.45 "Noto Serif SC","Microsoft YaHei UI",serif}h2{font-size:18px}
+aside{position:sticky;top:18px;align-self:start;max-height:calc(100vh - 30px);overflow:auto;padding-right:7px}
+header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}
+small,.muted{color:var(--muted);font-size:13px}.label{font:600 12px/1.6 Consolas,monospace;letter-spacing:1.6px;color:var(--green);margin-bottom:6px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#060808;border:1px solid var(--line);border-radius:8px;margin:16px 0 12px}
+button,input,select,textarea{font:inherit;font-size:14px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 11px}
+button,select,input[type=checkbox],summary{cursor:pointer}button:hover,button:focus-visible,input:focus,textarea:focus{border-color:var(--green);outline:none}
+button.primary{background:var(--green);color:#0c2922;border-color:transparent;font-weight:700}button.link{background:none;border:none;color:var(--accent);padding:0;text-align:left;font-weight:600}
+input[type=search]{min-width:90px;flex:1}input[type=checkbox]{accent-color:var(--green);width:16px;height:16px}
+nav{position:sticky;top:0;background:var(--bg);padding:8px 0 12px;z-index:2;border-bottom:1px solid var(--line)}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:15px;margin:14px 0 20px;scroll-margin-top:84px}
+.card.active{border-color:var(--green)}.card img{display:block;width:100%;height:auto;border-radius:4px;cursor:zoom-in;margin:6px 0 9px}
+.card img.faces{max-height:184px;object-fit:contain;object-position:left}
+.card .notes{margin:10px 0 5px;width:100%;resize:vertical;min-height:44px;background:var(--bg)}
+.chip{display:inline-block;color:var(--accent);font-size:12px;border:1px solid #755d40;border-radius:5px;padding:1px 6px;margin:0 5px 4px 0}
+.ok{color:var(--green)}.warn{color:var(--accent)}.spread{justify-content:space-between}
+#where{font:15px/1.6 Consolas,monospace;color:var(--green);padding-bottom:9px}
+#quote{min-height:42px;padding-top:11px;font-size:17px}
+.info{border-top:1px solid var(--line);margin-top:14px;padding:15px 0}.info>p{margin:6px 0}
+details{margin-top:12px}details p{padding:6px 0}details button{margin-right:10px}
+dialog{padding:8px;background:#101616;border:0;max-width:98vw;max-height:96vh;color:white}
+dialog::backdrop{background:#000c}dialog img{max-width:95vw;max-height:84vh;display:block;cursor:zoom-out}#empty{padding:20px 0}
+@media(max-width:940px){main{grid-template-columns:1fr;gap:18px}aside{position:relative;top:0;max-height:none;padding:0}.row button{flex-grow:1}nav{top:0}}
+</style></head>
+<body>
+<main>
+<aside>
+<p class="label">VIDEOSTUDIO　/　逐镜检查</p>
+<h1 id="title"></h1><p id="stats" class="muted"></p>
+<video controls preload="metadata" id="screen" src="../film.mp4" playsinline></video>
+<div id="where"></div>
+<div class="row">
+<button id="prev" aria-label="前一帧">−1 帧</button><button id="next" aria-label="后一帧">+1 帧</button>
+<button id="loop">循环本镜</button><button id="locate">定位镜头</button>
+<button id="switch" hidden>看原版</button>
+</div>
+<p id="quote"></p>
+<section class="info"><div class="row spread"><h2>交付前检查</h2><span id="done" class="ok"></span></div>
+<p id="audio"></p>
+<div id="warn" class="warn"></div>
+<p class="muted">在原尺寸下连续看动作和转场。核对远景五官、角色年龄与肤质、手脚数量和接触位置。再听台词、音乐和音效。自动检查可能漏掉小脸、背影和绘画中的异常。</p>
+<details id="listen"><summary>待复听的台词</summary></details>
+<p class="row"><button class="primary" id="export">导出复核记录</button><span class="muted">本地保存，建议导出留档</span></p>
+</section>
+</aside>
+<section>
+<header><div><p class="label">镜头一览</p><h2 id="total"></h2></div><span class="muted">点画面放大，点时间跳转</span></header>
+<nav><input type="search" id="filter" placeholder="镜头号、台词、风险…" aria-label="查找镜头"><select id="type" aria-label="筛选">
+<option value="all">全部镜头</option><option value="hint">有复查提示</option><option value="roi">指定检查框</option>
+<option value="dense">逐帧定位</option><option value="todo">还未检查</option><option value="marked">有批注</option></select>
+<span id="shown" class="muted"></span></nav>
+<div id="cards"></div><p id="empty" class="muted" hidden>没有匹配的镜头。</p>
+</section>
+</main>
+<dialog id="big"><header><span id="picname"></span><button id="close">关闭</button></header><img id="zoom" alt="局部大图"></dialog>
+<script type="application/json" id="report">%%REPORT%%</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),data=JSON.parse($("report").textContent);
+const video=$("screen"),t=data.technical,fps=t.fps,shots=data.shots;
+const tag="studio.review."+data.movie_sha256;
+let marks={},selected=null,current=null,comparing=false;
+try{marks=JSON.parse(localStorage.getItem(tag)||"{}")}catch{}
+function pad(n){return String(n).padStart(2,"0")}
+function stamp(f){return pad(Math.floor(f/1440))+":"+pad(Math.floor(f/24)%60)+":"+pad(f%24)}
+function make(type,parent,text,cls){const n=document.createElement(type);if(cls)n.className=cls;if(text!=null)n.textContent=text;parent.appendChild(n);return n}
+function click(parent,text,fn,cls=""){let b=make("button",parent,text,cls);b.onclick=fn;return b}
+function pos(){return Math.max(0,Math.min(t.frames-1,Math.floor(video.currentTime*fps+.001)))}
+function shot(){return shots.find(s=>pos()>=s.first&&pos()<=s.last)||shots[0]}
+function seek(f,play=false){let x=Math.max(0,Math.min(t.frames-1,f));video.pause();video.currentTime=(x+.12)/fps;if(play)video.play().catch(()=>{})}
+function count(){let n=shots.filter(s=>marks[s.id]?.ok).length;$("done").textContent=n+" / "+shots.length+" 已检查"}
+function save(){try{localStorage.setItem(tag,JSON.stringify(marks))}catch{}count()}
+function loop(s){selected=s;$("loop").textContent=s?"停止循环":"循环本镜";if(s)seek(s.first,true)}
+function update(){
+ let s=shot(),frame=pos();
+ if(selected&&frame>=selected.last&& !video.paused){seek(selected.first,true);return}
+ $("where").textContent=(comparing?"原版 ":"当前 ")+stamp(frame)+"　·　"+s.id+"　·　"+frame+" / "+(t.frames-1);
+ $("quote").textContent=(data.captions.find(x=>x[0]<=video.currentTime&&x[1]>video.currentTime)||[])[2]||"";
+ if(current!==s){if(current)current.node.classList.remove("active");s.node.classList.add("active");current=s}
+}
+function filter(){
+ const term=$("filter").value.trim().toLowerCase(),type=$("type").value;
+ let n=0;
+ for(const s of shots){
+  let match={all:true,hint:s.hints.length>0,roi:s.rois.length>0,dense:s.dense,todo:!marks[s.id]?.ok,marked:!!marks[s.id]?.note}[type];
+  s.node.hidden=!(match&&s.search.includes(term));if(!s.node.hidden)n++;
+ }
+ $("shown").textContent=n+" 镜";$("empty").hidden=!!n;
+}
+$("title").textContent=data.title;document.title=data.title+" · 逐镜检查";
+$("stats").textContent=t.size.join(" × ")+"　"+fps+" fps　"+t.frames+" 帧　"+t.seconds+" 秒";
+$("total").textContent=shots.length+" 个镜头 · "+shots.reduce((n,s)=>n+s.rois.length,0)+" 个检查框";
+$("audio").textContent="综合响度 "+t.lufs+" LUFS　真峰值 "+t.peak_dbTP+" dBTP"+(t.audio_locked?"　原音轨校验通过":"");
+for(const s of data.warnings)make("div",$("warn"),s);
+const review=data.speech.filter(s=>s.flags.length);
+$("listen").hidden=!review.length;
+for(const line of review){
+ let p=make("p",$("listen"));click(p,line.id+" 复听",()=>{loop(null);seek(Math.round(line.at*fps)-6,true)},"link");
+ make("span",p,line.text+"　"+line.flags.join(" / "));make("div",p,"听写结果　"+(line.heard||"无"),"muted")
+}
+for(const [i,s] of shots.entries()){
+ marks[s.id]??={ok:false,note:""};
+ let box=make("article",$("cards"),null,"card");s.node=box;
+ let head=make("header",box);
+ click(head,pad(i+1)+"　"+s.id+"　"+stamp(s.first)+" — "+stamp(s.last),()=>{loop(null);seek(s.first)},"link");
+ click(head,"循环播放",()=>loop(s));
+ let info=make("div",box);for(const hint of s.hints)make("span",info,hint,"chip");
+ let words=data.captions.filter(c=>c[0]<s.end&&c[1]>s.at).map(c=>c[2]).join("　");
+ if(words)make("p",box,words);
+ s.search=[s.id,words,...s.hints,...s.rois].join(" ").toLowerCase();
+ s.images.forEach((file,k)=>{
+   let label=k===0?"全景":k<=s.rois.length?s.rois[k-1]:"人脸候选";
+   if(k)make("p",box,label,"muted");
+   let pic=make("img",box);pic.src=file;pic.loading="lazy";pic.alt=s.id+" "+label;pic.classList.toggle("faces",k>s.rois.length);
+   pic.onclick=()=>{$("zoom").src=file;$("picname").textContent=pic.alt;$("big").showModal()};
+ });
+ let row=make("div",box,null,"row spread");
+ make("small",row,"检测 "+s.checked+" 帧，"+s.faces+" 帧有候选人脸");
+ click(row,"查看变化最大处",()=>{loop(null);seek(s.probe)},"link");
+ let note=make("textarea",box,null,"notes");note.placeholder="返工意见或检查结果";note.rows=1;note.value=marks[s.id].note;
+ note.oninput=()=>{marks[s.id].note=note.value;save()};
+ let label=make("label",box,null,"row");let ok=make("input",label);ok.type="checkbox";ok.checked=marks[s.id].ok;
+ ok.onchange=()=>{marks[s.id].ok=ok.checked;save();filter()};
+ make("span",label,"已看过完整镜头和转场","muted")
+}
+$("filter").oninput=filter;$("type").onchange=filter;
+$("prev").onclick=()=>{loop(null);seek(pos()-1)};$("next").onclick=()=>{loop(null);seek(pos()+1)};
+$("loop").onclick=()=>loop(selected?null:shot());
+$("locate").onclick=()=>{$("filter").value="";$("type").value="all";filter();shot().node.scrollIntoView({block:"start"})};
+$("switch").hidden=!t.audio_locked;
+$("switch").onclick=()=>{let f=pos();video.pause();comparing=!comparing;
+ video.onloadedmetadata=()=>{video.onloadedmetadata=null;seek(f)};
+ video.src=comparing?"../../../audio/locked.mp4":"../film.mp4";$("switch").textContent=comparing?"看当前版":"看原版";};
+$("close").onclick=$("zoom").onclick=()=>$("big").close();
+$("export").onclick=()=>{let a=document.createElement("a");a.download="review-"+data.movie_sha256.slice(0,10)+".json";
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({movie_sha256:data.movie_sha256,shots:marks},null,2)],{type:"application/json"}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)};
+video.ontimeupdate=video.onseeked=update;
+video.onended=()=>{if(selected)seek(selected.first,true)};
+document.onkeydown=e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)||$("big").open)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();$(e.key==="ArrowLeft"?"prev":"next").click()}};
+filter();count();update();
+</script>
+</body></html>

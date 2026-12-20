@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+/requirements.txt text eol=crlf
+/requirements-gpu-win.lock text eol=crlf
+/tools/models.json text eol=crlf
+/tools/samples.json text eol=crlf
+*.png binary
+*.jpg binary
+*.gif binary
+*.webp binary
+*.wav binary
+*.mp4 binary
+*.mkv binary
+*.onnx binary
+*.safetensors binary
